@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 송 메이커 — 대화로 곡 전체를 만들고 고치는 무료 웹 작곡실 (Google AI Studio · Gemini)</title>
+<meta name="description" content="주제 한 줄로 가사·코드·멜로디·편곡이 있는 곡 전체를 만들고, 대화로 연장·장르 변경·가사 번역·편집까지. 소리는 WebAudio로 브라우저가 직접 합성합니다. 무료, 설치 없음, 한국어/영어.">
+<meta name="keywords" content="AI 작곡, 작곡 프로그램, 가사 만들기, 노래 만들기, WebAudio, Google AI Studio, Gemini API, MIDI 내보내기, AI song maker">
+<link rel="canonical" href="https://djai32521.github.io/AI_Song_Maker/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AI 송 메이커 — 대화로 곡 전체 만들기">
+<meta property="og:description" content="주제 한 줄 → 가사·코드·멜로디·편곡. 말로 고치는 웹 작곡실.">
+<meta property="og:url" content="https://djai32521.github.io/AI_Song_Maker/">
+<meta property="og:image" content="https://djai32521.github.io/AI_Song_Maker/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f3e7d3">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📼</text></svg>">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"AI 송 메이커 (AI Song Maker)","url":"https://djai32521.github.io/AI_Song_Maker/","applicationCategory":"MultimediaApplication","operatingSystem":"Web","inLanguage":["ko","en"],"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"description":"주제 한 줄로 곡 전체를 만들고 대화로 연장·장르 변경·가사 번역·편집하는 웹 작곡실. WebAudio 합성, WAV·MIDI 내보내기."}
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i></span><div><b data-i18n="appName"></b><small data-i18n="tagline"></small></div></div>
+  <div class="tools">
+    <span id="demoBadge" class="badge" hidden data-i18n="demoBadge"></span>
+    <button id="newBtn" class="ghost" data-i18n="newSong"></button>
+    <button id="soundBtn" class="ghost icon" aria-label="sound">🔊</button>
+    <button id="langBtn" class="ghost" aria-label="language">EN</button>
+    <button id="keyBtn" class="ghost" data-i18n="apiKey"></button>
+  </div>
+</header>
+
+<main id="start" class="start">
+  <section class="desk">
+    <div class="kick" data-i18n="kick"></div>
+    <h1 data-i18n="heroTitle"></h1>
+    <p class="lead" data-i18n="heroSub"></p>
+    <form id="newForm" class="slip">
+      <label class="topic"><span data-i18n="topicLbl"></span><input id="topicIn" maxlength="120" data-i18n-ph="topicPh" autocomplete="off"></label>
+      <div class="chips" id="topicChips"></div>
+      <div class="lbl" data-i18n="genreLbl"></div>
+      <div class="genres" id="genres" role="radiogroup"></div>
+      <div class="opts">
+        <label><span data-i18n="voiceLbl"></span><select id="voiceSel"><option value="high" data-i18n="vHigh"></option><option value="low" data-i18n="vLow"></option></select></label>
+        <label><span data-i18n="formLbl"></span><select id="formSel"><option value="short" data-i18n="fShort"></option><option value="full" selected data-i18n="fFull"></option><option value="long" data-i18n="fLong"></option></select></label>
+        <label><span data-i18n="lyrLbl"></span><select id="lyrSel"><option value="ko">한국어</option><option value="en">English</option></select></label>
+      </div>
+      <button class="primary big" id="makeBtn"><span data-i18n="make"></span></button>
+      <p id="engineNote" class="note"></p>
+    </form>
+  </section>
+</main>
+
+<main id="studio" class="studio" hidden>
+  <section class="chat" aria-label="chat">
+    <h2><span data-i18n="chatT"></span><small id="engineTag"></small></h2>
+    <div id="msgs" class="msgs" aria-live="polite"></div>
+    <div id="chatChips" class="chips"></div>
+    <form id="chatForm"><input id="chatIn" data-i18n-ph="chatPh" autocomplete="off" maxlength="400"><button class="primary" id="chatSend" data-i18n="send"></button></form>
+  </section>
+
+  <section class="song">
+    <div class="deck">
+      <svg id="tape" viewBox="0 0 300 188" role="img" aria-label="cassette">
+        <rect x="2" y="2" width="296" height="184" rx="13" class="tShell"/><rect x="18" y="14" width="264" height="126" rx="7" class="tLabel"/>
+        <rect x="18" y="82" width="264" height="14" class="tS1"/><rect x="18" y="98" width="264" height="14" class="tS2"/><rect x="18" y="114" width="264" height="14" class="tS3"/>
+        <line x1="32" y1="50" x2="268" y2="50" class="tLine"/><text x="32" y="42" id="tapeTitle" class="tTitle"></text><text x="32" y="67" id="tapeSub" class="tSub"></text>
+        <rect x="66" y="78" width="168" height="48" rx="24" class="tWin"/><circle cx="96" cy="102" r="20" class="tRoll" id="rollL"/><circle cx="204" cy="102" r="14" class="tRoll" id="rollR"/>
+        <g id="reelL"><circle cx="96" cy="102" r="13" class="tReel"/><path d="M96 91v6M96 107v6M86.5 96.5l5.200 3M100.300 104.5l5.200 3M86.5 107.5l5.200-3M100.300 99.5l5.200-3" class="tTeeth"/></g>
+        <g id="reelR"><circle cx="204" cy="102" r="13" class="tReel"/><path d="M204 91v6M204 107v6M194.5 96.5l5.200 3M208.300 104.5l5.200 3M194.5 107.5l5.200-3M208.300 99.5l5.200-3" class="tTeeth"/></g>
+        <path d="M62 186l12-34h152l12 34z" class="tFoot"/><circle cx="96" cy="170" r="5" class="tHole"/><circle cx="204" cy="170" r="5" class="tHole"/><circle cx="14" cy="174" r="3.5" class="tHole"/><circle cx="286" cy="174" r="3.5" class="tHole"/>
+      </svg>
+      <div class="info">
+        <input id="titleIn" class="titleIn" aria-label="title" maxlength="60">
+        <div class="meta" id="meta"></div>
+        <div class="transport">
+          <button id="playBtn" class="primary round" aria-label="play">▶</button><button id="stopBtn" class="ghost round" aria-label="stop">■</button>
+          <span class="time"><b id="tNow">0:00</b> / <span id="tDur">0:00</span></span>
+          <button id="undoBtn" class="ghost" data-i18n="undo"></button>
+          <div class="exp"><button id="expBtn" class="ghost" data-i18n="exportB" aria-expanded="false"></button>
+            <div id="expMenu" class="menu" hidden><button data-x="wav" data-i18n="xWav"></button><button data-x="mid" data-i18n="xMid"></button><button data-x="txt" data-i18n="xTxt"></button><button data-x="json" data-i18n="xJson"></button><button data-x="load" data-i18n="xLoad"></button></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="strip" id="strip" aria-label="arrangement"></div>
+    <div class="roll"><canvas id="roll"></canvas><div id="kara" class="kara"></div></div>
+    <nav class="tabs"><button data-tab="lyr" class="on" data-i18n="tabLyr"></button><button data-tab="mix" data-i18n="tabMix"></button><button data-tab="ver" data-i18n="tabVer"></button></nav>
+    <div id="p_lyr" class="pane sheet"></div>
+    <div id="p_mix" class="pane mixer" hidden></div>
+    <div id="p_ver" class="pane vers" hidden></div>
+  </section>
+</main>
+<input type="file" id="fileIn" accept="application/json,.json" hidden>
+
+<aside id="ad-slot" hidden></aside>
+<footer class="foot"><span data-i18n="foot"></span> <a href="https://github.com/djai32521/AI_Song_Maker" target="_blank" rel="noopener">GitHub</a></footer>
+
+<dialog id="keyDlg"><form method="dialog">
+  <h3 data-i18n="keyTitle"></h3><p class="note" data-i18n="keyHelp"></p>
+  <label>API Key<input id="keyIn" type="password" placeholder="AIza..." autocomplete="off"></label>
+  <label><span data-i18n="model"></span><select id="modelSel"></select></label>
+  <input id="modelCustom" placeholder="model name" hidden aria-label="custom model">
+  <div class="row end"><button value="cancel" class="ghost" data-i18n="cancel"></button><button id="keySave" value="ok" class="primary" data-i18n="save"></button></div>
+</form></dialog>
+<div id="toast" class="toast" role="status"></div>
+<script src="i18n.js"></script><script src="synth.js"></script><script src="band.js"></script><script src="songs.js"></script><script src="app.js"></script>
+</body>
+</html>
